@@ -3,12 +3,14 @@
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { useState, useEffect } from "react";
+import Link from "next/link";
 
 interface AnimatedImageGridProps {
   images: {
     src: string;
     alt: string;
     caption?: string;
+    href?: string;
     aspectRatio?: string; // e.g. "1/1", "4/3", "16/9"
   }[];
   columns?: number;
@@ -147,14 +149,23 @@ export default function AnimatedImageGrid({
             }
             alt={image.alt}
             fill
+            loading="lazy"
             className={`object-cover ${getHoverEffectClasses(hoverEffect)}`}
             sizes={`(max-width: 640px) 90vw, (max-width: 768px) 45vw, (max-width: 1024px) 30vw, ${100 / columns}vw`}
           />
 
           {image.caption && (
-            <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-4 bg-gradient-to-t from-black/80 to-transparent text-white opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300">
+            <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-4 bg-gradient-to-t from-black/80 to-transparent text-white opacity-100 transition-opacity duration-300 pointer-events-none">
               <p className="text-xs sm:text-sm font-light">{image.caption}</p>
             </div>
+          )}
+
+          {image.href && (
+            <Link
+              href={image.href}
+              aria-label={image.caption ? `View photo: ${image.caption}` : "View photo"}
+              className="absolute inset-0 z-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+            />
           )}
         </motion.div>
       ))}
