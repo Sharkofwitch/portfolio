@@ -1,29 +1,21 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import { motion } from "framer-motion";
-import { formatImagePath } from "@/lib/utils";
+import { formatPhotoImagePath } from "@/lib/site";
 
 interface ZoomImageProps {
   src: string;
   alt: string;
+  width?: number;
+  height?: number;
 }
 
-const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt }) => {
+const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt, width, height }) => {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isZoomed, setIsZoomed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  // Update on resize
-  useEffect(() => {
-    const handleResize = () => {
-      // Handle resize without dimensions
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   const handleZoomToggle = () => {
     if (isZoomed) {
@@ -55,24 +47,20 @@ const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt }) => {
     setPosition({ x, y });
   };
 
-  const handleMouseLeave = () => {
-    // Optional: reset zoom on mouse leave
-    // setScale(1);
-    // setPosition({ x: 0, y: 0 });
-    // setIsZoomed(false);
-  };
-
   return (
     <div
       ref={containerRef}
       className={`relative overflow-hidden w-full h-full cursor-${isZoomed ? "zoom-out" : "zoom-in"}`}
       onClick={handleZoomToggle}
       onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
     >
       <motion.img
-        src={formatImagePath(src)}
+        src={formatPhotoImagePath(src)}
         alt={alt}
+        width={width}
+        height={height}
+        loading="eager"
+        decoding="async"
         className="w-full h-full object-cover"
         animate={{
           scale,

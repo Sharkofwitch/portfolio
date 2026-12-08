@@ -6,6 +6,7 @@ import Image from 'next/image';
 
 interface Slide {
   imageSrc: string;
+  alt?: string;
   title: string;
   description?: string;
   ctaText?: string;
@@ -152,7 +153,7 @@ export default function FullscreenPresentation({
               src={currentSlide.imageSrc.startsWith('/photos/') 
                 ? currentSlide.imageSrc.replace('/photos/', '/api/photos/') 
                 : currentSlide.imageSrc} 
-              alt={currentSlide.title}
+              alt={currentSlide.alt || currentSlide.title}
               fill
               className="object-cover"
               priority
