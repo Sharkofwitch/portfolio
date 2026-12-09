@@ -6,7 +6,7 @@ import nodemailer from 'nodemailer';
  * is configured via environment variables:
  *
  *   SMTP_HOST, SMTP_PORT (default 587), SMTP_USER, SMTP_PASS
- *   CONTACT_TO (default jakob@szark.org), SMTP_FROM (default SMTP_USER)
+ *   CONTACT_TO (default contact@szark.org), SMTP_FROM (default SMTP_USER)
  *
  * Without SMTP configuration the submission is only logged, so the
  * form never appears broken to visitors while mail delivery is
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
-    const to = process.env.CONTACT_TO || 'jakob@szark.org';
+    const to = process.env.CONTACT_TO || 'contact@szark.org';
 
     if (SMTP_HOST && SMTP_USER && SMTP_PASS) {
       const transporter = nodemailer.createTransport({

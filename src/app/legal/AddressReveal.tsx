@@ -15,10 +15,10 @@ export default function AddressReveal() {
       <p className="font-serif text-[16px] leading-[1.8]">
         Available on request — please write to{" "}
         <a
-          href="mailto:jakob@szark.org"
+          href="mailto:contact@szark.org"
           className="border-b border-accent hover:text-accent transition-colors"
         >
-          jakob@szark.org
+          contact@szark.org
         </a>
         .
       </p>

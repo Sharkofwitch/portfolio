@@ -57,10 +57,10 @@ export default function LegalPage() {
         <Para>
           Email:{" "}
           <a
-            href="mailto:jakob@szark.org"
+            href="mailto:contact@szark.org"
             className="border-b border-accent hover:text-accent transition-colors"
           >
-            jakob@szark.org
+            contact@szark.org
           </a>
         </Para>
         <Para>
@@ -138,10 +138,10 @@ export default function LegalPage() {
           to have it corrected or deleted, and to object to its
           processing. A short email to{" "}
           <a
-            href="mailto:jakob@szark.org"
+            href="mailto:contact@szark.org"
             className="border-b border-accent hover:text-accent transition-colors"
           >
-            jakob@szark.org
+            contact@szark.org
           </a>{" "}
           is enough — I will take care of it personally.
         </Para>
