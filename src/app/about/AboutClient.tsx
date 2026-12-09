@@ -61,8 +61,8 @@ function HeroScene({
     target: ref,
     offset: ["start start", "end end"],
   });
-  const scale = useTransform(scrollYProgress, [0, 1], [1.6, 1.02]);
-  const y = useTransform(scrollYProgress, [0, 1], [0, -24]);
+  const imgWidth = useTransform(scrollYProgress, [0, 1], ["160%", "102%"]);
+  const imgHeight = useTransform(scrollYProgress, [0, 1], ["160%", "102%"]);
   const line1Y = useTransform(scrollYProgress, [0.1, 0.35], ["110%", "0%"]);
   const line2Y = useTransform(scrollYProgress, [0.2, 0.45], ["110%", "0%"]);
   const metaOpacity = useTransform(scrollYProgress, [0.05, 0.25], [0, 1]);
@@ -117,7 +117,7 @@ function HeroScene({
           alt={hero.alt}
           fetchPriority="high"
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 block h-full w-full object-cover"
         />
         <div
           aria-hidden="true"
@@ -138,33 +138,32 @@ function HeroScene({
         bottom-anchored headline and SCROLL hint are on screen from
         first load instead of being cut off under the header offset.
       */}
-      <div className="about-pin sticky top-20 h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
-        <div className="absolute inset-0 z-0 overflow-hidden">
-          {/*
-            The zoom lives on this wrapper (GPU-composited via
-            translateZ(0)); the <img> itself stays untransformed.
-            Plain <img> on purpose: no next/image optimizer or fill
-            machinery in the hero — that stack failed to paint on
-            mobile/WebKit viewports in production while desktop
-            Chromium rendered it fine.
-          */}
-          <motion.div
-            className="about-hero-img absolute inset-0 h-full w-full will-change-transform"
-            style={{ scale, y }}
-            transformTemplate={(_, generated) =>
-              `${generated} translateZ(0)`
-            }
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={hero.src}
-              alt={hero.alt}
-              fetchPriority="high"
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          </motion.div>
-        </div>
+      <div className="about-pin sticky top-20 flex h-[calc(100dvh-5rem)] items-center justify-center overflow-hidden bg-[#131210] text-[#ECE8E0]">
+        {/*
+          Compositing-free zoom: the image wrapper's layout size
+          (width/height 160% → 102%) is animated by scroll progress
+          and flex-centering keeps it centered, so neither the
+          wrapper nor the <img> carries any transform, will-change,
+          or translateZ. The previous transform-based zoom painted
+          solid black in WKWebView-class browsers (device in-app
+          browser) even though the image loaded and decoded fine,
+          while desktop Chromium and real Safari painted it.
+          Plain <img> on purpose: no next/image optimizer or fill
+          machinery in the hero.
+        */}
+        <motion.div
+          className="about-hero-img relative z-0 flex-none overflow-hidden"
+          style={{ width: imgWidth, height: imgHeight }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={hero.src}
+            alt={hero.alt}
+            fetchPriority="high"
+            decoding="async"
+            className="block h-full w-full object-cover"
+          />
+        </motion.div>
         <div
           aria-hidden="true"
           className="absolute inset-0 z-10 pointer-events-none bg-[linear-gradient(to_top,rgba(0,0,0,0.55)_0%,transparent_55%)]"
