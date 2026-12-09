@@ -21,7 +21,10 @@ interface HomeClientProps {
  */
 export default function HomeClient({ photos }: HomeClientProps) {
   const featured = photos[0];
-  const rest = photos.slice(1);
+  // The homepage is a selection, not the archive: the featured photo
+  // plus the six most recent ones. The full set lives on /gallery,
+  // so the two pages do not duplicate each other.
+  const recent = photos.slice(1, 7);
 
   return (
     <div className="animate-fade-in">
@@ -72,10 +75,14 @@ export default function HomeClient({ photos }: HomeClientProps) {
         </section>
       )}
 
-      {/* Remaining photographs */}
-      {rest.length > 0 && (
-        <section className="mt-16 md:mt-20">
-          <GalleryGrid photos={rest} />
+      {/* Recent photographs: a selection of six; the complete
+          archive is on the gallery page */}
+      {recent.length > 0 && (
+        <section className="mt-20 md:mt-24">
+          <h2 className="text-center text-[11px] tracking-[0.22em] uppercase opacity-55 mb-10">
+            Recent photographs
+          </h2>
+          <GalleryGrid photos={recent} />
         </section>
       )}
 
@@ -84,7 +91,7 @@ export default function HomeClient({ photos }: HomeClientProps) {
           href="/gallery"
           className="inline-block text-[12px] tracking-[0.14em] uppercase border-b border-accent pb-1 hover:text-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
-          View the full gallery →
+          View the full gallery — all {photos.length} photographs →
         </Link>
       </div>
     </div>
