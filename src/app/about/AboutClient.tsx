@@ -62,30 +62,40 @@ function HeroScene({
     offset: ["start start", "end end"],
   });
   /*
-    Hero zoom (iteration 4): replicate the horizontal gallery's
-    image pattern, which is proven to paint in WKWebView-class
-    browsers on this very page — a next/image with fill inside an
-    absolute inset-0 motion.div whose transform scale animates
-    with scroll progress (panels: 1.22 -> 1.05). The hero uses
-    the same mechanism at 1.3 -> 1.02, with priority loading.
+    Hero zoom (iteration 5): bisect the last two hero-only
+    differences from the horizontal gallery panels, whose scaled
+    next/image zooms paint in WKWebView-class browsers on this
+    very page. Iteration 4 already copied the panels' image
+    pattern exactly (next/image fill inside an absolute inset-0
+    motion.div, transform scale 1.3 -> 1.02) and the hero still
+    painted solid black in the device/WKWebView browser
+    (402x812), so this iteration removes the two remaining
+    differences:
 
-    Four previous hero attempts painted solid black in the
-    device/WKWebView browser (402x812) while the image loaded
-    and decoded fine and Safari/desktop Chromium painted them:
-    next/image + scale 1.6 under a full shade, plain <img> +
-    composited scale wrapper, layout width/height 160% -> 102%,
-    and a CSS background-image with animated background-size.
-    In every case the other images on this page painted in the
-    same browser, including the horizontal panels' scaled
-    next/image zooms — so this iteration copies that exact
-    pattern instead of inventing a new one. No will-change, no
-    translateZ, no layout-size animation, no background-image.
+    1. The full-hero shade gradient overlay (z-10) is gone.
+       Headline legibility now comes from a subtle text-shadow
+       on the kicker/headline/subtitle/hint instead of an
+       overlay layer above the image.
+    2. The pin anchoring matches the horizontal section's pin
+       exactly: sticky top-0 with h-[100dvh] (was top-20 /
+       calc(100dvh-5rem)). Content is padded pt-24 at the top,
+       mirroring the panels, so nothing sits under the sticky
+       site header.
 
-    Bisect logic if this still fails: the remaining differences
-    from the panels are the shade gradient above the image and
-    the pin anchoring (hero pin is top-20 / calc(100dvh-5rem),
-    panels pin at top-0 / 100dvh). Next step would remove the
-    shade and match the panels' pin anchoring.
+    Five hero variants have now painted solid black in
+    WKWebView only, while the image loaded and decoded fine
+    and Safari/desktop Chromium painted every one: next/image
+    + scale 1.6 under a full shade, plain <img> + composited
+    scale wrapper, layout width/height 160% -> 102%, a CSS
+    background-image with animated background-size, and the
+    panels' own next/image + scale pattern. In every case the
+    journey, horizontal, and focus-pull images painted in the
+    same browser.
+
+    Bisect logic if this still fails: the remaining suspect is
+    the full-viewport sticky image itself, and the fallback is
+    an inset-panel hero (photo as a panel inside the viewport
+    instead of a full-bleed sticky layer).
   */
   const scale = useTransform(scrollYProgress, [0, 1], [1.3, 1.02]);
   /*
@@ -105,8 +115,12 @@ function HeroScene({
 
   const headline = (
     <>
-      <p className={`${KICKER} text-accent`}>Jakob Szarkowicz · Est. 2024</p>
-      <h1 className="font-serif font-bold text-[13vw] sm:text-6xl md:text-7xl leading-[1.04] mt-4">
+      <p
+        className={`${KICKER} text-accent [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]`}
+      >
+        Jakob Szarkowicz · Est. 2024
+      </p>
+      <h1 className="font-serif font-bold text-[13vw] sm:text-6xl md:text-7xl leading-[1.04] mt-4 [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]">
         <span className="block overflow-hidden">
           {reduced ? (
             <span className="block">Capturing</span>
@@ -132,7 +146,7 @@ function HeroScene({
           )}
         </span>
       </h1>
-      <p className="font-serif italic text-base md:text-lg opacity-90 mt-4">
+      <p className="font-serif italic text-base md:text-lg opacity-90 mt-4 [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]">
         Photographs and poems about light, time and memory.
       </p>
     </>
@@ -140,11 +154,13 @@ function HeroScene({
 
   if (reduced) {
     return (
-      <section className="relative h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
+      <section className="relative h-[100dvh] overflow-hidden bg-[#131210] text-[#ECE8E0]">
         {/*
           Static next/image fill — the same image pattern the
           horizontal gallery uses (see the zoom note in the
-          animated hero), minus the scale animation.
+          animated hero), minus the scale animation. No shade
+          overlay (iteration 5); legibility comes from the
+          headline's text-shadow.
         */}
         <div className="absolute inset-0 z-0">
           <Image
@@ -156,11 +172,7 @@ function HeroScene({
             className="object-cover"
           />
         </div>
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 z-10 pointer-events-none bg-[linear-gradient(to_top,rgba(0,0,0,0.55)_0%,transparent_55%)]"
-        />
-        <div className="absolute z-20 left-6 right-6 md:left-16 bottom-16">
+        <div className="absolute z-20 left-6 right-6 md:left-16 bottom-16 pt-24">
           {headline}
         </div>
       </section>
@@ -170,19 +182,23 @@ function HeroScene({
   return (
     <section ref={ref} className="about-scene relative h-[250vh]">
       {/*
-        The pin sticks below the sticky site header (top-20 ≈ header
-        height) and is exactly one visible viewport tall, so the
-        bottom-anchored headline and SCROLL hint are on screen from
-        first load instead of being cut off under the header offset.
+        Iteration 5: the pin anchors exactly like the horizontal
+        section's pin (sticky top-0, h-[100dvh]) instead of
+        sticking below the header. Content carries pt-24 top
+        padding, mirroring the panels, so the headline clears
+        the sticky site header; the bottom-anchored headline and
+        SCROLL hint stay on screen from first load.
       */}
-      <div className="about-pin sticky top-20 h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
+      <div className="about-pin sticky top-0 h-[100dvh] overflow-hidden bg-[#131210] text-[#ECE8E0]">
         {/*
           Horizontal-gallery image pattern (see the zoom note
           above): next/image fill inside an absolute inset-0
           motion.div whose transform scale animates 1.3 -> 1.02
           with scroll progress. The panels' identical structure
           (scale 1.22 -> 1.05) paints in WKWebView-class
-          browsers; four bespoke hero variants did not.
+          browsers; five hero variants did not, so iteration 5
+          also removes the shade overlay and matches the panels'
+          pin anchoring.
         */}
         <motion.div
           className="about-hero-img absolute inset-0 z-0"
@@ -197,19 +213,21 @@ function HeroScene({
             className="object-cover"
           />
         </motion.div>
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 z-10 pointer-events-none bg-[linear-gradient(to_top,rgba(0,0,0,0.55)_0%,transparent_55%)]"
-        />
+        {/*
+          No shade overlay (iteration 5): the full-hero gradient
+          was one of the two remaining hero-only differences from
+          the painting horizontal panels. Legibility comes from
+          the headline/hint text-shadow instead.
+        */}
         <motion.div
-          className="about-hero-meta absolute z-20 left-6 right-6 md:left-16 bottom-16"
+          className="about-hero-meta absolute z-20 left-6 right-6 md:left-16 bottom-16 pt-24"
           style={{ y: metaY }}
         >
           {headline}
         </motion.div>
         <motion.p
           aria-hidden="true"
-          className="about-hero-hint absolute z-20 bottom-5 left-6 md:left-16 font-mono text-[9px] tracking-[0.3em] uppercase pointer-events-none"
+          className="about-hero-hint absolute z-20 bottom-5 left-6 md:left-16 font-mono text-[9px] tracking-[0.3em] uppercase pointer-events-none [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]"
           style={{ opacity: hintOpacity }}
         >
           Scroll
