@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import PhotoPageErrorBoundary from "@/components/PhotoPageErrorBoundary";
-import { getPhotoBySlug } from "@/lib/photos-server";
+import { getAllPhotos, getPhotoBySlug } from "@/lib/photos-server";
 import {
   AUTHOR_NAME,
   buildPhotoAlt,
@@ -75,6 +75,18 @@ export default async function PhotoPage({ params }: PhotoPageProps) {
     permanentRedirect(photoPath(photo));
   }
 
+  // Adjacent photographs in the canonical list order (newest first)
+  // for the Previous / Next navigation at the foot of the page.
+  const allPhotos = await getAllPhotos();
+  const index = allPhotos.findIndex((p) => p.id === photo.id);
+  const toNav = (p: (typeof allPhotos)[number] | undefined) =>
+    p ? { href: photoPath(p), title: photoTitle(p) } : null;
+  const previousPhoto = index > 0 ? toNav(allPhotos[index - 1]) : null;
+  const nextPhoto =
+    index >= 0 && index < allPhotos.length - 1
+      ? toNav(allPhotos[index + 1])
+      : null;
+
   const title = photoTitle(photo);
   const jsonLd = {
     "@context": "https://schema.org",
@@ -105,7 +117,11 @@ export default async function PhotoPage({ params }: PhotoPageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <PhotoDetailClient photo={photo} />
+      <PhotoDetailClient
+        photo={photo}
+        previousPhoto={previousPhoto}
+        nextPhoto={nextPhoto}
+      />
     </PhotoPageErrorBoundary>
   );
 }

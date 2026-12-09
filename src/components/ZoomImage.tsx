@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { formatPhotoImagePath } from "@/lib/site";
 
@@ -11,6 +12,12 @@ interface ZoomImageProps {
   height?: number;
 }
 
+/**
+ * Click-to-zoom photograph: square corners, no shadow, and a quiet
+ * text hint instead of a pill badge. Served through next/image so
+ * the browser gets a right-sized variant instead of the full
+ * original file; the zoom transform lives on the wrapper.
+ */
 const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt, width, height }) => {
   const [scale, setScale] = useState(1);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -19,12 +26,10 @@ const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt, width, height }) => {
 
   const handleZoomToggle = () => {
     if (isZoomed) {
-      // Reset zoom
       setScale(1);
       setPosition({ x: 0, y: 0 });
       setIsZoomed(false);
     } else {
-      // Zoom in
       setScale(2);
       setIsZoomed(true);
     }
@@ -36,11 +41,9 @@ const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt, width, height }) => {
     const { left, top, width, height } =
       containerRef.current.getBoundingClientRect();
 
-    // Calculate relative position in the image (0 to 1)
     const relativeX = (e.clientX - left) / width;
     const relativeY = (e.clientY - top) / height;
 
-    // Calculate how much we need to move the image to keep the mouse position at the same spot
     const x = width * (scale - 1) * 0.5 - relativeX * width * (scale - 1);
     const y = height * (scale - 1) * 0.5 - relativeY * height * (scale - 1);
 
@@ -50,35 +53,45 @@ const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt, width, height }) => {
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden w-full h-full cursor-${isZoomed ? "zoom-out" : "zoom-in"}`}
+      className={`relative overflow-hidden w-full bg-foreground/5 ${
+        isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+      }`}
       onClick={handleZoomToggle}
       onMouseMove={handleMouseMove}
+      role="button"
+      tabIndex={0}
+      aria-label={isZoomed ? "Zoom out" : "Zoom in"}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleZoomToggle();
+        }
+      }}
     >
-      <motion.img
-        src={formatPhotoImagePath(src)}
-        alt={alt}
-        width={width}
-        height={height}
-        loading="eager"
-        decoding="async"
-        className="w-full h-full object-cover"
+      <motion.div
         animate={{
           scale,
           x: position.x,
           y: position.y,
         }}
         transition={{ type: "tween", ease: "easeOut", duration: 0.2 }}
-        draggable={false}
-        onError={(e) => {
-          // Fallback to placeholder if image fails to load
-          const target = e.target as HTMLImageElement;
-          console.log(`Image failed to load: ${target.src}`);
-          target.src = "/placeholder-image.svg";
-        }}
-      />
+      >
+        <Image
+          src={formatPhotoImagePath(src)}
+          alt={alt}
+          width={width || 1600}
+          height={height || 1067}
+          priority
+          sizes="(max-width: 760px) 100vw, 720px"
+          className="w-full h-auto block"
+          draggable={false}
+        />
+      </motion.div>
 
-      {/* Zoom indicator */}
-      <div className="absolute bottom-4 right-4 bg-black/70 text-white px-3 py-1 rounded-full text-xs">
+      <div
+        aria-hidden="true"
+        className="absolute bottom-3 right-3 bg-black/55 text-white text-[11px] tracking-wide px-2.5 py-1 pointer-events-none"
+      >
         {isZoomed ? "Click to zoom out" : "Click to zoom in"}
       </div>
     </div>
