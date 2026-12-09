@@ -28,6 +28,10 @@ export default function Footer() {
         <Link href="/contact" className="hover:text-accent transition-colors">
           Contact
         </Link>
+        <span aria-hidden="true"> · </span>
+        <Link href="/legal" className="hover:text-accent transition-colors">
+          Imprint &amp; Privacy
+        </Link>
         <br />© {currentYear} Jakob Szarkowicz
       </div>
     </footer>
