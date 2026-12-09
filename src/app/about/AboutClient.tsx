@@ -116,7 +116,7 @@ function HeroScene({
   const headline = (
     <>
       <p
-        className={`${KICKER} text-accent [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]`}
+        className={`${KICKER} text-accent [text-shadow:0_1px_3px_rgba(0,0,0,0.7),0_0_14px_rgba(0,0,0,0.55)]`}
       >
         Jakob Szarkowicz · Est. 2024
       </p>
@@ -172,7 +172,7 @@ function HeroScene({
             className="object-cover"
           />
         </div>
-        <div className="absolute z-20 left-6 right-6 md:left-16 bottom-16 pt-24">
+        <div className="absolute z-20 left-6 right-6 md:left-16 bottom-40 pt-24">
           {headline}
         </div>
       </section>
@@ -186,8 +186,21 @@ function HeroScene({
         section's pin (sticky top-0, h-[100dvh]) instead of
         sticking below the header. Content carries pt-24 top
         padding, mirroring the panels, so the headline clears
-        the sticky site header; the bottom-anchored headline and
-        SCROLL hint stay on screen from first load.
+        the sticky site header. Device verification confirmed
+        the photo paints with this anchoring (and without the
+        shade overlay) — do not revert either.
+
+        Iteration 6: because the 100dvh pin starts below the
+        in-flow header (~86px), its bottom sits one header
+        height past the viewport bottom at scroll 0, which
+        clipped the headline's last line and pushed the
+        subtitle and SCROLL hint below the fold. The bottom
+        offsets are raised by roughly that header height
+        (meta bottom-40, hint bottom-28) so the full headline,
+        subtitle, and hint are on screen at progress 0; once
+        pinned, they simply sit a little higher. The kicker's
+        text-shadow is strengthened for legibility over the
+        bright sky. No overlay layers are reintroduced.
       */}
       <div className="about-pin sticky top-0 h-[100dvh] overflow-hidden bg-[#131210] text-[#ECE8E0]">
         {/*
@@ -220,14 +233,14 @@ function HeroScene({
           the headline/hint text-shadow instead.
         */}
         <motion.div
-          className="about-hero-meta absolute z-20 left-6 right-6 md:left-16 bottom-16 pt-24"
+          className="about-hero-meta absolute z-20 left-6 right-6 md:left-16 bottom-40 pt-24"
           style={{ y: metaY }}
         >
           {headline}
         </motion.div>
         <motion.p
           aria-hidden="true"
-          className="about-hero-hint absolute z-20 bottom-5 left-6 md:left-16 font-mono text-[9px] tracking-[0.3em] uppercase pointer-events-none [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]"
+          className="about-hero-hint absolute z-20 bottom-28 left-6 md:left-16 font-mono text-[9px] tracking-[0.3em] uppercase pointer-events-none [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]"
           style={{ opacity: hintOpacity }}
         >
           Scroll
