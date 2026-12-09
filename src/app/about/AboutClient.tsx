@@ -63,10 +63,14 @@ function HeroScene({
   });
   const scale = useTransform(scrollYProgress, [0, 1], [1.6, 1.02]);
   const y = useTransform(scrollYProgress, [0, 1], [0, -24]);
-  const line1Y = useTransform(scrollYProgress, [0.3, 0.55], ["110%", "0%"]);
-  const line2Y = useTransform(scrollYProgress, [0.44, 0.69], ["110%", "0%"]);
-  const metaOpacity = useTransform(scrollYProgress, [0.2, 0.4], [0, 1]);
-  const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [0.7, 0]);
+  const line1Y = useTransform(scrollYProgress, [0.1, 0.35], ["110%", "0%"]);
+  const line2Y = useTransform(scrollYProgress, [0.2, 0.45], ["110%", "0%"]);
+  const metaOpacity = useTransform(scrollYProgress, [0.05, 0.25], [0, 1]);
+  const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [0.85, 0]);
+  // If the image optimizer ever fails for this asset, fall back to the
+  // original file (which loads fine directly) so the hero never paints
+  // as an empty black panel.
+  const [imgError, setImgError] = useState(false);
 
   const headline = (
     <>
@@ -105,20 +109,22 @@ function HeroScene({
 
   if (reduced) {
     return (
-      <section className="relative h-[92dvh] overflow-hidden bg-[#131210] text-[#ECE8E0]">
+      <section className="relative h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
         <Image
           src={hero.src}
           alt={hero.alt}
           fill
           priority
           sizes="100vw"
+          unoptimized={imgError}
+          onError={() => setImgError(true)}
           className="object-cover"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"
+          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-black/70 via-black/5 to-transparent"
         />
-        <div className="absolute left-6 right-6 md:left-16 bottom-16">
+        <div className="absolute z-20 left-6 right-6 md:left-16 bottom-16">
           {headline}
         </div>
       </section>
@@ -127,33 +133,43 @@ function HeroScene({
 
   return (
     <section ref={ref} className="about-scene relative h-[250vh]">
-      <div className="about-pin sticky top-0 h-[100dvh] overflow-hidden bg-[#131210] text-[#ECE8E0]">
-        <motion.div
-          className="about-hero-img absolute inset-0 will-change-transform"
-          style={{ scale, y }}
-        >
-          <Image
-            src={hero.src}
-            alt={hero.alt}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-          />
-        </motion.div>
+      {/*
+        The pin sticks below the sticky site header (top-20 ≈ header
+        height) and is exactly one visible viewport tall, so the
+        bottom-anchored headline and SCROLL hint are on screen from
+        first load instead of being cut off under the header offset.
+      */}
+      <div className="about-pin sticky top-20 h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
+        <div className="absolute inset-0 z-0 overflow-hidden">
+          <motion.div
+            className="about-hero-img relative h-full w-full"
+            style={{ scale, y }}
+          >
+            <Image
+              src={hero.src}
+              alt={hero.alt}
+              fill
+              priority
+              sizes="100vw"
+              unoptimized={imgError}
+              onError={() => setImgError(true)}
+              className="object-cover"
+            />
+          </motion.div>
+        </div>
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"
+          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-black/70 via-black/5 to-transparent"
         />
         <motion.div
-          className="absolute left-6 right-6 md:left-16 bottom-16"
+          className="about-hero-meta absolute z-20 left-6 right-6 md:left-16 bottom-16"
           style={{ opacity: metaOpacity }}
         >
           {headline}
         </motion.div>
         <motion.p
           aria-hidden="true"
-          className="absolute bottom-5 left-6 md:left-16 font-mono text-[9px] tracking-[0.3em] uppercase"
+          className="about-hero-hint absolute z-20 bottom-5 left-6 md:left-16 font-mono text-[9px] tracking-[0.3em] uppercase pointer-events-none"
           style={{ opacity: hintOpacity }}
         >
           Scroll
@@ -244,13 +260,20 @@ function WordFill({
     target: ref,
     offset: ["start start", "end end"],
   });
-  const subOpacity = useTransform(scrollYProgress, [0.8, 1], [0, 1]);
+  // Start filling almost as soon as the scene pins (5% in) instead of
+  // after a long empty lead-in, and finish just before it unpins.
+  const fillProgress = useTransform(scrollYProgress, [0.05, 0.95], [0, 1]);
+  const subOpacity = useTransform(fillProgress, [0.85, 1], [0, 1]);
 
   const words = WHY_LINES.flatMap((line) => line.split(" "));
   const total = words.length;
   const [active, setActive] = useState(-1);
-  useMotionValueEvent(scrollYProgress, "change", (value) => {
-    setActive(Math.min(total - 1, Math.floor(value * total)));
+  useMotionValueEvent(fillProgress, "change", (value) => {
+    // At completion no word stays brass: the last word settles into
+    // the finished colour like every other word.
+    setActive(
+      value >= 1 ? -1 : Math.min(total - 1, Math.floor(value * total)),
+    );
   });
 
   const subline = `${photoCount} photographs, each with a poem. Paderborn, Olsztyn, Palma de Mallorca, Taipei.`;
@@ -290,7 +313,7 @@ function WordFill({
                   return (
                     <span key={`${line}-${i}`}>
                       <Word
-                        progress={scrollYProgress}
+                        progress={fillProgress}
                         index={i}
                         total={total}
                         active={i === active}
@@ -324,6 +347,7 @@ interface JourneyCardData {
   image: AboutPhoto;
   caption: string;
   className: string;
+  imageClassName?: string;
 }
 
 function JourneyCard({
@@ -342,10 +366,12 @@ function JourneyCard({
     [0.15 + index * 0.35, 0.5 + index * 0.35],
     [1, 0.94],
   );
-  const opacity = useTransform(
+  // Dim covered cards with brightness, never opacity: a translucent
+  // card lets the card beneath ghost through while it is covered.
+  const filter = useTransform(
     progress,
     [0.15 + index * 0.35, 0.5 + index * 0.35],
-    [1, 0.8],
+    ["brightness(1)", "brightness(0.72)"],
   );
   const inner = (
     <>
@@ -361,7 +387,7 @@ function JourneyCard({
             alt={card.image.alt}
             fill
             sizes="(max-width: 768px) 100vw, 640px"
-            className="object-cover"
+            className={`object-cover ${card.imageClassName ?? ""}`}
           />
         </div>
         <figcaption className="font-mono text-[9px] tracking-[0.14em] uppercase opacity-60 mt-2.5">
@@ -377,7 +403,7 @@ function JourneyCard({
   return (
     <motion.article
       className={`about-card sticky top-24 md:top-28 mb-6 will-change-transform ${cardClass}`}
-      style={index < 2 ? { scale, opacity } : undefined}
+      style={index < 2 ? { scale, filter } : undefined}
     >
       {inner}
     </motion.article>
@@ -597,12 +623,15 @@ function FocusPull({
     target: ref,
     offset: ["start start", "end end"],
   });
-  const filter = useTransform(
-    scrollYProgress,
-    [0, 1],
-    ["blur(14px)", "blur(0px)"],
-  );
-  const scale = useTransform(scrollYProgress, [0, 1], [1.06, 1]);
+  // Ease-out over the first 85% of the scroll range: sharpening is
+  // gradual throughout instead of staying blurred until the end and
+  // then snapping into focus.
+  const eased = useTransform(scrollYProgress, (value) => {
+    const t = Math.min(1, Math.max(0, value / 0.85));
+    return 1 - (1 - t) * (1 - t);
+  });
+  const filter = useTransform(eased, [0, 1], ["blur(14px)", "blur(0px)"]);
+  const scale = useTransform(eased, [0, 1], [1.06, 1]);
 
   const text = (
     <>
@@ -756,11 +785,13 @@ const NOSCRIPT_CSS = `
 .about-hpin{min-height:0!important}
 .about-hero-line{transform:none!important}
 .about-hero-img{transform:none!important}
+.about-hero-meta{opacity:1!important}
+.about-hero-hint{display:none!important}
 .about-word{opacity:1!important}
 .about-track{flex-direction:column!important;transform:none!important;height:auto!important}
 .about-panel{width:100%!important;height:auto!important}
 .about-focus-img{filter:none!important;transform:none!important}
-.about-card{transform:none!important;opacity:1!important}
+.about-card{transform:none!important;opacity:1!important;filter:none!important}
 `;
 
 export default function AboutClient({
@@ -787,6 +818,8 @@ export default function AboutClient({
       },
       caption: "Jakob Szarkowicz",
       className: "bg-[#ECE7DB] text-[#1C1A17]",
+      // Keep the Leica T in Jakob's hands inside the 16/9 crop.
+      imageClassName: "object-[50%_30%]",
     },
     {
       kicker: "January 2025",
