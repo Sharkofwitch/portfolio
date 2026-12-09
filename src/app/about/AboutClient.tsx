@@ -7,7 +7,6 @@ import {
   animate,
   motion,
   useInView,
-  useMotionTemplate,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -58,64 +57,37 @@ function HeroScene({
   reduced: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const pinRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end end"],
   });
   /*
-    Background-image zoom (iteration 3). Three previous attempts
-    painted solid black in WKWebView-class browsers while the image
-    loaded and decoded fine; all three shared one trait — an
-    oversized (160%) image layer inside the sticky pin, first via
-    transform scale, then via layout width/height. This version has
-    no <img> and no oversized layer at all: a plain inset-0 div
-    whose CSS background-size animates 160% -> 102%.
+    Hero zoom (iteration 4): replicate the horizontal gallery's
+    image pattern, which is proven to paint in WKWebView-class
+    browsers on this very page — a next/image with fill inside an
+    absolute inset-0 motion.div whose transform scale animates
+    with scroll progress (panels: 1.22 -> 1.05). The hero uses
+    the same mechanism at 1.3 -> 1.02, with priority loading.
 
-    A single-axis percentage only covers in one orientation, so the
-    axis is chosen from measured aspects: container aspect below
-    image aspect means cover is height-driven ("auto X%"), otherwise
-    width-driven ("X% auto"). The image's natural aspect is measured
-    from a preload (stored photo dimensions are unreliable defaults).
-    Until both aspects are known the size stays "cover", so the
-    first paint is always a correct, fully-covering frame.
+    Four previous hero attempts painted solid black in the
+    device/WKWebView browser (402x812) while the image loaded
+    and decoded fine and Safari/desktop Chromium painted them:
+    next/image + scale 1.6 under a full shade, plain <img> +
+    composited scale wrapper, layout width/height 160% -> 102%,
+    and a CSS background-image with animated background-size.
+    In every case the other images on this page painted in the
+    same browser, including the horizontal panels' scaled
+    next/image zooms — so this iteration copies that exact
+    pattern instead of inventing a new one. No will-change, no
+    translateZ, no layout-size animation, no background-image.
+
+    Bisect logic if this still fails: the remaining differences
+    from the panels are the shade gradient above the image and
+    the pin anchoring (hero pin is top-20 / calc(100dvh-5rem),
+    panels pin at top-0 / 100dvh). Next step would remove the
+    shade and match the panels' pin anchoring.
   */
-  const [imageAspect, setImageAspect] = useState<number | null>(null);
-  const [containerAspect, setContainerAspect] = useState<number | null>(null);
-  useEffect(() => {
-    const img = new window.Image();
-    img.onload = () => {
-      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-        setImageAspect(img.naturalWidth / img.naturalHeight);
-      }
-    };
-    img.src = hero.src;
-  }, [hero.src]);
-  useEffect(() => {
-    const measure = () => {
-      const el = pinRef.current;
-      if (el && el.clientHeight > 0) {
-        setContainerAspect(el.clientWidth / el.clientHeight);
-      }
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-  const zoom = useTransform(scrollYProgress, [0, 1], [160, 102]);
-  const bgSizeHeight = useMotionTemplate`auto ${zoom}%`;
-  const bgSizeWidth = useMotionTemplate`${zoom}% auto`;
-  const bgSize =
-    imageAspect === null || containerAspect === null
-      ? "cover"
-      : containerAspect < imageAspect
-        ? bgSizeHeight
-        : bgSizeWidth;
-  const heroBackground = {
-    backgroundImage: `url("${hero.src}")`,
-    backgroundPosition: "center",
-    backgroundRepeat: "no-repeat",
-  } as const;
+  const scale = useTransform(scrollYProgress, [0, 1], [1.3, 1.02]);
   /*
     Headline visibility is never gated on mid-progress: opacity is
     always 1 and the masked lines start only slightly lowered, so
@@ -170,16 +142,20 @@ function HeroScene({
     return (
       <section className="relative h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
         {/*
-          CSS background on purpose (see the zoom note in the
-          animated hero): no <img> layer in the hero at all, which
-          is the variant WKWebView-class browsers paint reliably.
+          Static next/image fill — the same image pattern the
+          horizontal gallery uses (see the zoom note in the
+          animated hero), minus the scale animation.
         */}
-        <div
-          role="img"
-          aria-label={hero.alt}
-          className="absolute inset-0 z-0"
-          style={{ ...heroBackground, backgroundSize: "cover" }}
-        />
+        <div className="absolute inset-0 z-0">
+          <Image
+            src={hero.src}
+            alt={hero.alt}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
+        </div>
         <div
           aria-hidden="true"
           className="absolute inset-0 z-10 pointer-events-none bg-[linear-gradient(to_top,rgba(0,0,0,0.55)_0%,transparent_55%)]"
@@ -199,26 +175,28 @@ function HeroScene({
         bottom-anchored headline and SCROLL hint are on screen from
         first load instead of being cut off under the header offset.
       */}
-      <div
-        ref={pinRef}
-        className="about-pin sticky top-20 h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]"
-      >
+      <div className="about-pin sticky top-20 h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
         {/*
-          Background-image zoom: the visual is a plain inset-0 div
-          (no <img>, no oversized layer, no transform anywhere in
-          its chain); scroll progress animates background-size
-          160% -> 102% on the cover-correct axis. The previous
-          oversized-layer zooms (transform scale, then layout
-          width/height) painted solid black in WKWebView-class
-          browsers even though the image loaded and decoded fine,
-          while desktop Chromium and real Safari painted them.
+          Horizontal-gallery image pattern (see the zoom note
+          above): next/image fill inside an absolute inset-0
+          motion.div whose transform scale animates 1.3 -> 1.02
+          with scroll progress. The panels' identical structure
+          (scale 1.22 -> 1.05) paints in WKWebView-class
+          browsers; four bespoke hero variants did not.
         */}
         <motion.div
-          role="img"
-          aria-label={hero.alt}
           className="about-hero-img absolute inset-0 z-0"
-          style={{ ...heroBackground, backgroundSize: bgSize }}
-        />
+          style={{ scale }}
+        >
+          <Image
+            src={hero.src}
+            alt={hero.alt}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
+        </motion.div>
         <div
           aria-hidden="true"
           className="absolute inset-0 z-10 pointer-events-none bg-[linear-gradient(to_top,rgba(0,0,0,0.55)_0%,transparent_55%)]"
