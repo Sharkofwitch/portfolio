@@ -67,10 +67,6 @@ function HeroScene({
   const line2Y = useTransform(scrollYProgress, [0.2, 0.45], ["110%", "0%"]);
   const metaOpacity = useTransform(scrollYProgress, [0.05, 0.25], [0, 1]);
   const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [0.85, 0]);
-  // If the image optimizer ever fails for this asset, fall back to the
-  // original file (which loads fine directly) so the hero never paints
-  // as an empty black panel.
-  const [imgError, setImgError] = useState(false);
 
   const headline = (
     <>
@@ -110,19 +106,22 @@ function HeroScene({
   if (reduced) {
     return (
       <section className="relative h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
-        <Image
+        {/*
+          Plain <img> on purpose: the hero must not depend on the
+          next/image optimizer or its fill machinery, which failed to
+          paint on mobile/WebKit viewports in production.
+        */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src={hero.src}
           alt={hero.alt}
-          fill
-          priority
-          sizes="100vw"
-          unoptimized={imgError}
-          onError={() => setImgError(true)}
-          className="object-cover"
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-black/70 via-black/5 to-transparent"
+          className="absolute inset-0 z-10 pointer-events-none bg-[linear-gradient(to_top,rgba(0,0,0,0.55)_0%,transparent_55%)]"
         />
         <div className="absolute z-20 left-6 right-6 md:left-16 bottom-16">
           {headline}
@@ -141,25 +140,34 @@ function HeroScene({
       */}
       <div className="about-pin sticky top-20 h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
         <div className="absolute inset-0 z-0 overflow-hidden">
+          {/*
+            The zoom lives on this wrapper (GPU-composited via
+            translateZ(0)); the <img> itself stays untransformed.
+            Plain <img> on purpose: no next/image optimizer or fill
+            machinery in the hero — that stack failed to paint on
+            mobile/WebKit viewports in production while desktop
+            Chromium rendered it fine.
+          */}
           <motion.div
-            className="about-hero-img relative h-full w-full"
+            className="about-hero-img absolute inset-0 h-full w-full will-change-transform"
             style={{ scale, y }}
+            transformTemplate={(_, generated) =>
+              `${generated} translateZ(0)`
+            }
           >
-            <Image
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src={hero.src}
               alt={hero.alt}
-              fill
-              priority
-              sizes="100vw"
-              unoptimized={imgError}
-              onError={() => setImgError(true)}
-              className="object-cover"
+              fetchPriority="high"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover"
             />
           </motion.div>
         </div>
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-10 pointer-events-none bg-gradient-to-t from-black/70 via-black/5 to-transparent"
+          className="absolute inset-0 z-10 pointer-events-none bg-[linear-gradient(to_top,rgba(0,0,0,0.55)_0%,transparent_55%)]"
         />
         <motion.div
           className="about-hero-meta absolute z-20 left-6 right-6 md:left-16 bottom-16"
