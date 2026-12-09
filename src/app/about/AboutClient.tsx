@@ -348,6 +348,10 @@ interface JourneyCardData {
   caption: string;
   className: string;
   imageClassName?: string;
+  // "portrait" renders the image in a centered 4/5 crop instead of the
+  // default 16/9 wide crop (used for the profile portrait so the Leica T
+  // in Jakob's hands stays in frame).
+  imageLayout?: "wide" | "portrait";
 }
 
 function JourneyCard({
@@ -381,16 +385,30 @@ function JourneyCard({
       </h3>
       <p className="text-[15px] leading-[1.75] mt-3">{card.text}</p>
       <figure className="mt-5">
-        <div className="relative aspect-[16/9] overflow-hidden rounded-md">
+        <div
+          className={
+            card.imageLayout === "portrait"
+              ? "relative aspect-[4/5] w-full max-w-[340px] mx-auto overflow-hidden rounded-md"
+              : "relative aspect-[16/9] overflow-hidden rounded-md"
+          }
+        >
           <Image
             src={card.image.src}
             alt={card.image.alt}
             fill
-            sizes="(max-width: 768px) 100vw, 640px"
+            sizes={
+              card.imageLayout === "portrait"
+                ? "(max-width: 768px) 340px, 340px"
+                : "(max-width: 768px) 100vw, 640px"
+            }
             className={`object-cover ${card.imageClassName ?? ""}`}
           />
         </div>
-        <figcaption className="font-mono text-[9px] tracking-[0.14em] uppercase opacity-60 mt-2.5">
+        <figcaption
+          className={`font-mono text-[9px] tracking-[0.14em] uppercase opacity-60 mt-2.5 ${
+            card.imageLayout === "portrait" ? "text-center" : ""
+          }`}
+        >
           {card.caption}
         </figcaption>
       </figure>
@@ -818,8 +836,11 @@ export default function AboutClient({
       },
       caption: "Jakob Szarkowicz",
       className: "bg-[#ECE7DB] text-[#1C1A17]",
-      // Keep the Leica T in Jakob's hands inside the 16/9 crop.
-      imageClassName: "object-[50%_30%]",
+      // Portrait crop (4/5, as on the previous About page) so both
+      // Jakob's face and the Leica T in his hands stay in frame; the
+      // 16/9 crop cut the camera off below the frame.
+      imageLayout: "portrait",
+      imageClassName: "object-center",
     },
     {
       kicker: "January 2025",
