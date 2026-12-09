@@ -64,23 +64,34 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F4F1EA" },
+    { media: "(prefers-color-scheme: dark)", color: "#131210" },
+  ],
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
 };
+
+/**
+ * Runs before first paint: applies the stored theme choice
+ * (localStorage "szark-theme"), falling back to the OS preference,
+ * then light. Adding .dark here prevents a flash of the wrong theme.
+ */
+const themeInitScript = `(function(){try{var t=localStorage.getItem("szark-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}if(t==="dark"){document.documentElement.classList.add("dark");}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const isAdmin = children?.toString().includes("/admin");
+
   return (
-    <html
-      lang="en"
-      className={`${inter.className} dark`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={inter.className} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body
         className="min-h-screen flex flex-col overflow-x-hidden"
         suppressHydrationWarning
@@ -88,15 +99,13 @@ export default function RootLayout({
         <AuthProvider>
           <ErrorBoundary>
             <ToastProvider>
-              {!children?.toString().includes("/admin") && <Header />}
+              {!isAdmin && <Header />}
               <PageTransition>
-                <main
-                  className={`flex-grow ${!children?.toString().includes("/admin") ? "pt-16 md:pt-20" : ""}`}
-                >
+                <main className="flex-grow">
                   <ErrorBoundary>{children}</ErrorBoundary>
                 </main>
               </PageTransition>
-              {!children?.toString().includes("/admin") && <Footer />}
+              {!isAdmin && <Footer />}
               <Analytics />
             </ToastProvider>
           </ErrorBoundary>

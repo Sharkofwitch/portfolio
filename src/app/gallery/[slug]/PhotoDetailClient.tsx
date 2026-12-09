@@ -1,15 +1,22 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import Link from "next/link";
 import { SocialActions } from "@/components/SocialInteractions";
 import type { PhotoMetadata } from "@/lib/photo-types";
 import { usePhotoViewStats } from "@/lib/photo-view-stats";
 import { buildPhotoAlt, photoTitle } from "@/lib/site";
 import ZoomImage from "@/components/ZoomImage";
 
+interface PhotoNavTarget {
+  href: string;
+  title: string;
+}
+
 interface PhotoDetailClientProps {
   photo: PhotoMetadata;
+  previousPhoto?: PhotoNavTarget | null;
+  nextPhoto?: PhotoNavTarget | null;
 }
 
 /**
@@ -21,7 +28,11 @@ interface PhotoDetailClientProps {
  * The root layout already renders the site Header, Footer, and <main>
  * landmark, so this component renders only the photo content itself.
  */
-export default function PhotoDetailClient({ photo }: PhotoDetailClientProps) {
+export default function PhotoDetailClient({
+  photo,
+  previousPhoto = null,
+  nextPhoto = null,
+}: PhotoDetailClientProps) {
   const { recordView } = usePhotoViewStats();
   const viewRecorded = React.useRef(false);
 
@@ -44,63 +55,83 @@ export default function PhotoDetailClient({ photo }: PhotoDetailClientProps) {
   }, [photo.id, recordView]);
 
   const title = photoTitle(photo);
+  const metaLine = [photo.location?.trim(), photo.year?.trim()]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-5xl mx-auto"
-      >
-        <h1 className="text-3xl font-bold mb-4">{title}</h1>
+    <div className="px-6 pt-14 md:pt-20 animate-fade-in">
+      <article className="max-w-[720px] mx-auto text-center">
+        {metaLine && (
+          <p className="text-[11px] tracking-[0.16em] uppercase opacity-60">
+            {metaLine}
+          </p>
+        )}
+        <h1 className="font-serif text-4xl md:text-[38px] font-bold mt-3 leading-tight">
+          {title}
+        </h1>
+        <div
+          aria-hidden="true"
+          className="w-6 h-[2px] bg-accent rounded-full mx-auto mt-5"
+        />
 
-        <div className="mb-6 rounded-lg overflow-hidden shadow-lg">
+        <figure className="mt-10">
           <ZoomImage
             src={photo.src}
             alt={buildPhotoAlt(photo)}
             width={photo.width}
             height={photo.height}
           />
+        </figure>
+
+        {photo.description && (
+          <div className="max-w-[480px] mx-auto mt-10 text-left">
+            <p className="font-serif italic text-[17px] leading-[1.8] whitespace-pre-line">
+              {photo.description}
+            </p>
+          </div>
+        )}
+
+        {photo.camera && (
+          <p className="mt-9 text-[11px] tracking-[0.16em] uppercase opacity-60">
+            {photo.camera}
+          </p>
+        )}
+
+        <div className="mt-8">
+          <SocialActions photoId={photo.id} photoTitle={title} />
         </div>
 
-        <div className="flex flex-col md:flex-row gap-6 md:items-start">
-          <div className="flex-1">
-            {photo.description && (
-              <p className="text-lg mb-4 whitespace-pre-line">
-                {photo.description}
-              </p>
+        {(previousPhoto || nextPhoto) && (
+          <nav
+            aria-label="More photographs"
+            className="mt-14 flex items-start justify-between gap-6 text-[11px] tracking-[0.12em] uppercase"
+          >
+            {previousPhoto ? (
+              <Link
+                href={previousPhoto.href}
+                aria-label={`Previous photo: ${previousPhoto.title}`}
+                className="border-b border-accent pb-1 hover:text-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              >
+                ← Previous
+              </Link>
+            ) : (
+              <span aria-hidden="true" />
             )}
-
-            <div className="space-y-2 mb-6">
-              {photo.year && (
-                <p>
-                  <span className="font-semibold">Year:</span> {photo.year}
-                </p>
-              )}
-              {photo.location && (
-                <p>
-                  <span className="font-semibold">Location:</span>{" "}
-                  {photo.location}
-                </p>
-              )}
-              {photo.camera && (
-                <p>
-                  <span className="font-semibold">Camera:</span>{" "}
-                  {photo.camera}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="md:w-64">
-            <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
-              <h3 className="text-lg font-medium mb-3">Share & Interact</h3>
-              <SocialActions photoId={photo.id} photoTitle={title} />
-            </div>
-          </div>
-        </div>
-      </motion.div>
+            {nextPhoto ? (
+              <Link
+                href={nextPhoto.href}
+                aria-label={`Next photo: ${nextPhoto.title}`}
+                className="border-b border-accent pb-1 hover:text-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              >
+                Next →
+              </Link>
+            ) : (
+              <span aria-hidden="true" />
+            )}
+          </nav>
+        )}
+      </article>
     </div>
   );
 }

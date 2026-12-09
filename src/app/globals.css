@@ -2,8 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom styles are imported directly instead of using @import */
-
+/*
+ * Theme tokens. Light is the default (:root); the inline script in the
+ * root layout adds .dark to <html> before paint when the stored choice
+ * or the OS preference asks for it, so there is no flash of wrong theme.
+ * --background/--foreground keep the names existing components (admin,
+ * toasts) already consume; values are space-separated RGB triplets so
+ * Tailwind alpha modifiers keep working.
+ */
 @layer base {
   *,
   *::before,
@@ -12,12 +18,21 @@
   }
 
   :root {
-    --background: 10 10 10;
-    --foreground: 230 230 230;
-    --scrollbar-thumb: 75 85 99;
-    --scrollbar-thumb-hover: 107 114 128;
-    --shadow-color: 255 255 255;
-    --shadow-opacity: 0.05;
+    --background: 244 241 234; /* #F4F1EA warm off-white */
+    --foreground: 28 26 23; /* #1C1A17 warm near-black */
+    --surface: 251 249 244; /* #FBF9F4 drawer / modal surface */
+    --accent: 176 141 87; /* #B08D57 brass */
+    --scrollbar-thumb: 196 188 172;
+    --scrollbar-thumb-hover: 168 158 140;
+  }
+
+  .dark {
+    --background: 19 18 16; /* #131210 warm near-black */
+    --foreground: 236 232 224; /* #ECE8E0 warm off-white */
+    --surface: 27 26 23; /* #1B1A17 */
+    --accent: 176 141 87; /* #B08D57 brass */
+    --scrollbar-thumb: 75 72 66;
+    --scrollbar-thumb-hover: 107 102 94;
   }
 
   html {
@@ -29,18 +44,13 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  .light {
-    --background: 255 255 255;
-    --foreground: 17 24 39;
-    --scrollbar-thumb: 209 213 219;
-    --scrollbar-thumb-hover: 156 163 175;
-    --shadow-color: 0 0 0;
-    --shadow-opacity: 0.1;
+  body {
+    @apply bg-background text-foreground;
+    @apply transition-colors duration-300;
   }
 
-  body {
-    @apply bg-[rgb(var(--background))] text-[rgb(var(--foreground))];
-    @apply transition-colors duration-300;
+  ::selection {
+    background: rgb(var(--accent) / 0.35);
   }
 
   ::-webkit-scrollbar {
@@ -61,213 +71,24 @@
 }
 
 @layer components {
-  .vintage-filter {
-    @apply transition-[filter] duration-300;
-    filter: sepia(20%) brightness(105%) contrast(1.1);
-  }
-
-  .vintage-filter:hover {
-    filter: sepia(10%) brightness(100%) contrast(1.05);
-  }
-
-  .hover-lift {
-    @apply transform transition-all duration-300 ease-out;
-  }
-
-  .hover-lift:hover {
-    @apply -translate-y-1;
-    box-shadow:
-      0 10px 25px -5px rgba(0, 0, 0, 0.8),
-      0 10px 10px -5px rgba(0, 0, 0, 0.5);
-  }
-
-  .vintage-border {
-    @apply border border-white/10 shadow-md transition-all duration-300;
-  }
-
-  .light .vintage-border {
-    @apply border-black/10 shadow-sm;
-  }
-
-  .text-shadow {
-    text-shadow: 2px 2px 4px rgb(var(--shadow-color) / var(--shadow-opacity));
-  }
-
-  /* Social interaction buttons */
-  .social-share-button {
-    @apply w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center transition-all hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300;
-  }
-
-  /* Heart animation */
-  .heart-animation {
-    animation: beat 1s ease-in-out;
-  }
-
-  /* Hover Effects */
-  .btn-hover-effect {
-    @apply relative overflow-hidden;
-  }
-
-  .btn-hover-effect::before {
-    content: "";
-    @apply absolute inset-0 bg-white/10 opacity-0 transition-opacity;
-  }
-
-  .btn-hover-effect:hover::before {
-    @apply opacity-100;
-    animation: ripple 0.6s linear;
-  }
-
-  /* Apple-inspired styles */
-  .backdrop-apple {
-    @apply backdrop-blur-xl bg-black/70;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
-  }
-
-  .light .backdrop-apple {
-    @apply bg-white/70;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-  }
-
-  .glass-effect {
-    background: rgba(0, 0, 0, 0.2);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .light .glass-effect {
-    background: rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  /* Admin form styles - works in both dark and light modes */
+  /* Admin form styles - works in both light and dark modes */
   .admin-input {
-    @apply bg-[rgba(var(--background),0.8)] text-[rgb(var(--foreground))];
-    @apply border border-gray-400 dark:border-gray-600 rounded-md;
-    @apply focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
-    @apply dark:focus:ring-blue-400 dark:focus:border-blue-400;
+    @apply bg-surface text-foreground;
+    @apply border border-foreground/25 rounded-md;
+    @apply focus:ring-2 focus:ring-accent/40 focus:border-accent;
+    @apply outline-none;
   }
 
-  .parallax-card {
-    transform-style: preserve-3d;
-    transition: transform 0.1s ease;
+  /* Modal/dialog overlay fade (share dialog) */
+  .modal-overlay {
+    animation: fadeIn 0.2s ease-out;
   }
 
-  .parallax-content {
-    transform: translateZ(20px);
+  /* Notification toast animation */
+  .notification-toast {
+    animation: toast 2.5s ease-in-out;
   }
 
-  /* Additional Apple UI components */
-  .apple-card {
-    @apply rounded-2xl overflow-hidden relative bg-black/10 dark:bg-white/5;
-    @apply border border-white/10 dark:border-white/5;
-    @apply shadow-apple dark:shadow-apple-dark;
-    @apply transition-all duration-500 ease-apple-in;
-  }
-
-  .apple-card:hover {
-    @apply shadow-apple-hover dark:shadow-apple-hover-dark;
-    @apply border-white/20 dark:border-white/10;
-    @apply bg-black/15 dark:bg-white/10;
-    @apply -translate-y-1;
-  }
-
-  .apple-button {
-    @apply px-6 py-2.5 rounded-full font-medium text-sm;
-    @apply bg-black dark:bg-white text-white dark:text-black;
-    @apply transition-all duration-300 ease-apple-in;
-    @apply shadow-apple-inner dark:shadow-apple-inner-dark;
-    @apply border border-black/5 dark:border-white/10;
-    @apply hover:bg-black/90 dark:hover:bg-white/90;
-    @apply active:scale-95;
-  }
-
-  .apple-button-secondary {
-    @apply px-6 py-2.5 rounded-full font-medium text-sm;
-    @apply bg-white/10 dark:bg-black/30 text-black dark:text-white;
-    @apply backdrop-blur-sm border border-white/20 dark:border-white/10;
-    @apply hover:bg-white/20 dark:hover:bg-black/40;
-    @apply transition-all duration-300 ease-apple-in;
-    @apply active:scale-95;
-  }
-
-  .apple-input {
-    @apply px-4 py-2.5 rounded-xl text-black dark:text-white;
-    @apply bg-white/80 dark:bg-black/50 backdrop-blur-sm;
-    @apply border border-black/10 dark:border-white/10;
-    @apply focus:outline-none focus:ring-2 focus:ring-black/5 dark:focus:ring-white/10;
-    @apply placeholder-black/30 dark:placeholder-white/30;
-    @apply transition-all duration-300;
-  }
-
-  .frosted-glass {
-    @apply bg-white/10 dark:bg-black/20 backdrop-blur-md;
-    @apply border border-white/20 dark:border-white/5;
-    @apply rounded-3xl shadow-apple dark:shadow-apple-dark;
-  }
-
-  .apple-section {
-    @apply py-16 md:py-24 px-6 md:px-10 relative overflow-hidden;
-  }
-
-  .apple-heading {
-    @apply text-3xl md:text-5xl lg:text-6xl font-medium tracking-tight;
-    @apply bg-clip-text text-transparent bg-gradient-to-br from-gray-900 to-gray-600 dark:from-white dark:to-gray-300;
-  }
-
-  .apple-text {
-    @apply text-base md:text-lg font-light leading-relaxed;
-    @apply text-gray-600 dark:text-gray-300;
-  }
-
-  /* Social Interactions Styles */
-
-  /* Social Share Buttons */
-  .social-share-button {
-    @apply p-2.5 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 transition-all;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  }
-
-  .social-share-button:hover {
-    @apply bg-gray-300 dark:bg-gray-600;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
-  }
-
-  /* Like Animation */
-  @keyframes likeAnimation {
-    0% {
-      transform: scale(1);
-    }
-    50% {
-      transform: scale(1.5);
-    }
-    100% {
-      transform: scale(1);
-    }
-  }
-
-  .like-animation {
-    animation: likeAnimation 0.4s ease-in-out;
-  }
-
-  /* Comment Animation */
-  @keyframes slideInUp {
-    from {
-      transform: translateY(20px);
-      opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
-    }
-  }
-
-  .comment-new {
-    animation: slideInUp 0.3s ease-out;
-  }
-
-  /* Modal/Dialog Overlay Animation */
   @keyframes fadeIn {
     from {
       opacity: 0;
@@ -277,11 +98,6 @@
     }
   }
 
-  .modal-overlay {
-    animation: fadeIn 0.2s ease-out;
-  }
-
-  /* Notification Toast Animation */
   @keyframes toast {
     0% {
       transform: translateY(100%);
@@ -300,35 +116,9 @@
       opacity: 0;
     }
   }
-
-  .notification-toast {
-    animation: toast 2.5s ease-in-out;
-  }
-
-  /* Heart Particle Animation */
-  @keyframes particleFade {
-    0% {
-      transform: translate(0, 0) scale(0.5);
-      opacity: 1;
-    }
-    100% {
-      transform: translate(var(--tx), var(--ty)) scale(0);
-      opacity: 0;
-    }
-  }
-
-  .heart-particle {
-    position: absolute;
-    pointer-events: none;
-    animation: particleFade 0.6s ease-out forwards;
-  }
 }
 
 @layer utilities {
-  .image-grid {
-    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 p-4 sm:p-6;
-  }
-
   .image-loading-pulse {
     @apply relative overflow-hidden;
   }
@@ -336,12 +126,8 @@
   .image-loading-pulse::after {
     content: "";
     @apply absolute inset-0;
-    @apply bg-gradient-to-r from-transparent via-black/20 to-transparent;
+    @apply bg-gradient-to-r from-transparent via-foreground/10 to-transparent;
     @apply animate-shimmer;
-  }
-
-  .light .image-loading-pulse::after {
-    @apply via-white/20;
   }
 
   /* Mobile-specific utilities */
@@ -383,35 +169,6 @@
     }
     100% {
       transform: translateX(100%);
-    }
-  }
-
-  @keyframes beat {
-    0% {
-      transform: scale(1);
-    }
-    15% {
-      transform: scale(1.15);
-    }
-    30% {
-      transform: scale(1);
-    }
-    45% {
-      transform: scale(1.15);
-    }
-    60% {
-      transform: scale(1);
-    }
-  }
-
-  @keyframes ripple {
-    0% {
-      transform: scale(0);
-      opacity: 0.2;
-    }
-    100% {
-      transform: scale(2);
-      opacity: 0;
     }
   }
 
