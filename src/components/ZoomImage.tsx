@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { formatPhotoImagePath } from "@/lib/site";
 
@@ -13,7 +14,9 @@ interface ZoomImageProps {
 
 /**
  * Click-to-zoom photograph: square corners, no shadow, and a quiet
- * text hint instead of a pill badge.
+ * text hint instead of a pill badge. Served through next/image so
+ * the browser gets a right-sized variant instead of the full
+ * original file; the zoom transform lives on the wrapper.
  */
 const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt, width, height }) => {
   const [scale, setScale] = useState(1);
@@ -50,7 +53,7 @@ const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt, width, height }) => {
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden w-full ${
+      className={`relative overflow-hidden w-full bg-foreground/5 ${
         isZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
       }`}
       onClick={handleZoomToggle}
@@ -65,27 +68,25 @@ const ZoomImage: React.FC<ZoomImageProps> = ({ src, alt, width, height }) => {
         }
       }}
     >
-      <motion.img
-        src={formatPhotoImagePath(src)}
-        alt={alt}
-        width={width}
-        height={height}
-        loading="eager"
-        decoding="async"
-        className="w-full h-auto block"
+      <motion.div
         animate={{
           scale,
           x: position.x,
           y: position.y,
         }}
         transition={{ type: "tween", ease: "easeOut", duration: 0.2 }}
-        draggable={false}
-        onError={(e) => {
-          const target = e.target as HTMLImageElement;
-          console.log(`Image failed to load: ${target.src}`);
-          target.src = "/placeholder-image.svg";
-        }}
-      />
+      >
+        <Image
+          src={formatPhotoImagePath(src)}
+          alt={alt}
+          width={width || 1600}
+          height={height || 1067}
+          priority
+          sizes="(max-width: 760px) 100vw, 720px"
+          className="w-full h-auto block"
+          draggable={false}
+        />
+      </motion.div>
 
       <div
         aria-hidden="true"

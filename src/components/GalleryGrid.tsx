@@ -28,14 +28,20 @@ export default function GalleryGrid({ photos }: GalleryGridProps) {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12 px-6 max-w-6xl mx-auto">
-      {photos.map((photo) => (
-        <PhotoCard key={photo.id} photo={photo} />
+      {photos.map((photo, index) => (
+        <PhotoCard key={photo.id} photo={photo} eager={index < 3} />
       ))}
     </div>
   );
 }
 
-function PhotoCard({ photo }: { photo: PhotoMetadata }) {
+function PhotoCard({
+  photo,
+  eager = false,
+}: {
+  photo: PhotoMetadata;
+  eager?: boolean;
+}) {
   const title = photoTitle(photo);
   const captionMeta = [photo.location?.trim(), photo.year?.trim()]
     .filter(Boolean)
@@ -52,7 +58,7 @@ function PhotoCard({ photo }: { photo: PhotoMetadata }) {
           src={formatPhotoImagePath(photo.src)}
           alt={buildPhotoAlt(photo)}
           fill
-          loading="lazy"
+          loading={eager ? "eager" : "lazy"}
           className="object-cover"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         />
