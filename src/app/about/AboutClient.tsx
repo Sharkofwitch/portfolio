@@ -7,6 +7,7 @@ import {
   animate,
   motion,
   useInView,
+  useMotionTemplate,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -57,15 +58,77 @@ function HeroScene({
   reduced: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end end"],
   });
-  const imgWidth = useTransform(scrollYProgress, [0, 1], ["160%", "102%"]);
-  const imgHeight = useTransform(scrollYProgress, [0, 1], ["160%", "102%"]);
-  const line1Y = useTransform(scrollYProgress, [0.1, 0.35], ["110%", "0%"]);
-  const line2Y = useTransform(scrollYProgress, [0.2, 0.45], ["110%", "0%"]);
-  const metaOpacity = useTransform(scrollYProgress, [0.05, 0.25], [0, 1]);
+  /*
+    Background-image zoom (iteration 3). Three previous attempts
+    painted solid black in WKWebView-class browsers while the image
+    loaded and decoded fine; all three shared one trait — an
+    oversized (160%) image layer inside the sticky pin, first via
+    transform scale, then via layout width/height. This version has
+    no <img> and no oversized layer at all: a plain inset-0 div
+    whose CSS background-size animates 160% -> 102%.
+
+    A single-axis percentage only covers in one orientation, so the
+    axis is chosen from measured aspects: container aspect below
+    image aspect means cover is height-driven ("auto X%"), otherwise
+    width-driven ("X% auto"). The image's natural aspect is measured
+    from a preload (stored photo dimensions are unreliable defaults).
+    Until both aspects are known the size stays "cover", so the
+    first paint is always a correct, fully-covering frame.
+  */
+  const [imageAspect, setImageAspect] = useState<number | null>(null);
+  const [containerAspect, setContainerAspect] = useState<number | null>(null);
+  useEffect(() => {
+    const img = new window.Image();
+    img.onload = () => {
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        setImageAspect(img.naturalWidth / img.naturalHeight);
+      }
+    };
+    img.src = hero.src;
+  }, [hero.src]);
+  useEffect(() => {
+    const measure = () => {
+      const el = pinRef.current;
+      if (el && el.clientHeight > 0) {
+        setContainerAspect(el.clientWidth / el.clientHeight);
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  const zoom = useTransform(scrollYProgress, [0, 1], [160, 102]);
+  const bgSizeHeight = useMotionTemplate`auto ${zoom}%`;
+  const bgSizeWidth = useMotionTemplate`${zoom}% auto`;
+  const bgSize =
+    imageAspect === null || containerAspect === null
+      ? "cover"
+      : containerAspect < imageAspect
+        ? bgSizeHeight
+        : bgSizeWidth;
+  const heroBackground = {
+    backgroundImage: `url("${hero.src}")`,
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
+  } as const;
+  /*
+    Headline visibility is never gated on mid-progress: opacity is
+    always 1 and the masked lines start only slightly lowered, so
+    the headline is readable at progress 0 (first load AND after a
+    reload with scroll restoration) and at every later progress.
+    Motion comes from the block rising 24px -> 0 and the lines
+    settling into their masks. Previously opacity/line transforms
+    left the headline invisible after reload until ~2 pages of
+    scrolling.
+  */
+  const metaY = useTransform(scrollYProgress, [0, 0.3], [24, 0]);
+  const line1Y = useTransform(scrollYProgress, [0, 0.3], ["14%", "0%"]);
+  const line2Y = useTransform(scrollYProgress, [0, 0.4], ["14%", "0%"]);
   const hintOpacity = useTransform(scrollYProgress, [0, 0.08], [0.85, 0]);
 
   const headline = (
@@ -107,17 +170,15 @@ function HeroScene({
     return (
       <section className="relative h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]">
         {/*
-          Plain <img> on purpose: the hero must not depend on the
-          next/image optimizer or its fill machinery, which failed to
-          paint on mobile/WebKit viewports in production.
+          CSS background on purpose (see the zoom note in the
+          animated hero): no <img> layer in the hero at all, which
+          is the variant WKWebView-class browsers paint reliably.
         */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={hero.src}
-          alt={hero.alt}
-          fetchPriority="high"
-          decoding="async"
-          className="absolute inset-0 block h-full w-full object-cover"
+        <div
+          role="img"
+          aria-label={hero.alt}
+          className="absolute inset-0 z-0"
+          style={{ ...heroBackground, backgroundSize: "cover" }}
         />
         <div
           aria-hidden="true"
@@ -138,39 +199,33 @@ function HeroScene({
         bottom-anchored headline and SCROLL hint are on screen from
         first load instead of being cut off under the header offset.
       */}
-      <div className="about-pin sticky top-20 flex h-[calc(100dvh-5rem)] items-center justify-center overflow-hidden bg-[#131210] text-[#ECE8E0]">
+      <div
+        ref={pinRef}
+        className="about-pin sticky top-20 h-[calc(100dvh-5rem)] overflow-hidden bg-[#131210] text-[#ECE8E0]"
+      >
         {/*
-          Compositing-free zoom: the image wrapper's layout size
-          (width/height 160% → 102%) is animated by scroll progress
-          and flex-centering keeps it centered, so neither the
-          wrapper nor the <img> carries any transform, will-change,
-          or translateZ. The previous transform-based zoom painted
-          solid black in WKWebView-class browsers (device in-app
-          browser) even though the image loaded and decoded fine,
-          while desktop Chromium and real Safari painted it.
-          Plain <img> on purpose: no next/image optimizer or fill
-          machinery in the hero.
+          Background-image zoom: the visual is a plain inset-0 div
+          (no <img>, no oversized layer, no transform anywhere in
+          its chain); scroll progress animates background-size
+          160% -> 102% on the cover-correct axis. The previous
+          oversized-layer zooms (transform scale, then layout
+          width/height) painted solid black in WKWebView-class
+          browsers even though the image loaded and decoded fine,
+          while desktop Chromium and real Safari painted them.
         */}
         <motion.div
-          className="about-hero-img relative z-0 flex-none overflow-hidden"
-          style={{ width: imgWidth, height: imgHeight }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={hero.src}
-            alt={hero.alt}
-            fetchPriority="high"
-            decoding="async"
-            className="block h-full w-full object-cover"
-          />
-        </motion.div>
+          role="img"
+          aria-label={hero.alt}
+          className="about-hero-img absolute inset-0 z-0"
+          style={{ ...heroBackground, backgroundSize: bgSize }}
+        />
         <div
           aria-hidden="true"
           className="absolute inset-0 z-10 pointer-events-none bg-[linear-gradient(to_top,rgba(0,0,0,0.55)_0%,transparent_55%)]"
         />
         <motion.div
           className="about-hero-meta absolute z-20 left-6 right-6 md:left-16 bottom-16"
-          style={{ opacity: metaOpacity }}
+          style={{ y: metaY }}
         >
           {headline}
         </motion.div>
