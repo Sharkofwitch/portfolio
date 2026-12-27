@@ -1,4 +1,5 @@
 import { createClient } from "webdav";
+import { getNextcloudHeaders } from "@/lib/nextcloud-headers";
 
 // Get environment variables directly
 const NEXTCLOUD_URL = process.env.NEXTCLOUD_URL || "";
@@ -25,9 +26,7 @@ function getClient() {
   return createClient(webdavUrl, {
     username: NEXTCLOUD_USERNAME,
     password: NEXTCLOUD_PASSWORD,
-    headers: {
-      Accept: "*/*",
-    },
+    headers: getNextcloudHeaders(),
   });
 }
 

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth-options";
 import { createClient } from "webdav";
 import { randomBytes } from "crypto";
+import { getNextcloudHeaders } from "@/lib/nextcloud-headers";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60; // Set max duration to 60 seconds for uploads in Vercel
@@ -25,9 +26,7 @@ function getVercelClient() {
   return createClient(webdavUrl, {
     username: NEXTCLOUD_USERNAME,
     password: NEXTCLOUD_PASSWORD,
-    headers: {
-      Accept: "*/*",
-    },
+    headers: getNextcloudHeaders(),
   });
 }
 
