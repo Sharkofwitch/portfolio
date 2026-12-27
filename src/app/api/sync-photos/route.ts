@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "webdav";
 import prisma from "@/lib/prisma";
 import { getEnvVar } from "@/lib/env";
+import { getNextcloudHeaders } from "@/lib/nextcloud-headers";
 
 // Ensure this is a dynamic route with no caching
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ const webdavUrl = `${baseUrl}/remote.php/webdav`;
 const client = createClient(webdavUrl, {
   username: NEXTCLOUD_USERNAME,
   password: NEXTCLOUD_PASSWORD,
-  headers: { Accept: "*/*" },
+  headers: getNextcloudHeaders(),
 });
 
 export async function GET(request: NextRequest) {

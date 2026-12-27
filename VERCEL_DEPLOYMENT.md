@@ -21,6 +21,8 @@ Make sure to add these in the Vercel project settings under "Environment Variabl
 | `NEXTCLOUD_USERNAME`    | Username for Nextcloud                | `admin`                                                     |
 | `NEXTCLOUD_PASSWORD`    | Password for Nextcloud                | `password`                                                  |
 | `NEXTCLOUD_PHOTOS_PATH` | Path where photos are stored          | `/Photos/Portfolio`                                         |
+| `CF_ACCESS_CLIENT_ID`   | Cloudflare Access service token Client ID (required if Nextcloud is behind Access) | `xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.access` |
+| `CF_ACCESS_CLIENT_SECRET` | Cloudflare Access service token Client Secret | `cfast_...` |
 | `ADMIN_PASSWORD`        | Password for admin access             | `admin-password`                                            |
 
 ## Deployment Steps
@@ -51,15 +53,17 @@ If photos aren't loading in the gallery:
 
 1. **Check environment variables**: Ensure `NEXTCLOUD_URL`, `NEXTCLOUD_USERNAME`, `NEXTCLOUD_PASSWORD`, and `NEXTCLOUD_PHOTOS_PATH` are correctly set.
 
-2. **Verify Nextcloud connection**: Run the verification script locally with Vercel environment variables:
+2. **Check Cloudflare Access**: If the Nextcloud hostname is protected by Cloudflare Access, create an Access service token with a `Service Auth` policy for the application and set `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` in Vercel. Requests without a valid service token are redirected to the Access login page instead of reaching Nextcloud.
+
+3. **Verify Nextcloud connection**: Run the verification script locally with Vercel environment variables:
 
    ```
    NEXTCLOUD_URL=your_value NEXTCLOUD_USERNAME=your_value NEXTCLOUD_PASSWORD=your_value node scripts/verify-vercel-env.js
    ```
 
-3. **Check photos in Nextcloud**: Ensure photos are actually present in the specified path in Nextcloud.
+4. **Check photos in Nextcloud**: Ensure photos are actually present in the specified path in Nextcloud.
 
-4. **Inspect server logs**: Check Vercel function logs for any errors related to Nextcloud connection or photo retrieval.
+5. **Inspect server logs**: Check Vercel function logs for any errors related to Nextcloud connection or photo retrieval.
 
 ### Database Issues
 
