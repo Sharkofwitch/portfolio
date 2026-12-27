@@ -3,9 +3,12 @@ import { testConnection, getPhotosWithMetadata } from '@/lib/nextcloud';
 
 export async function GET() {
   try {
-    const isConnected = await testConnection();
-    if (!isConnected) {
-      return NextResponse.json({ error: 'Failed to connect to Nextcloud' }, { status: 500 });
+    const connection = await testConnection();
+    if (!connection.success) {
+      return NextResponse.json(
+        { error: 'Failed to connect to Nextcloud', details: connection.message },
+        { status: 500 }
+      );
     }
 
     // Try to list photos

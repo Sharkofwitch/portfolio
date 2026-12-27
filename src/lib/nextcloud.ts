@@ -30,9 +30,6 @@ function getClient() {
   });
 }
 
-// For backward compatibility
-const client = getClient();
-
 /**
  * Get the full path for a photo in Nextcloud
  */
@@ -275,6 +272,7 @@ export async function downloadPhoto(src: string): Promise<Buffer | null> {
 export async function deletePhoto(src: string): Promise<void> {
   const filename = src.split("/").pop()!;
   const path = getPhotoPath(filename);
+  const client = getClient();
   await client.deleteFile(path);
 }
 
@@ -285,6 +283,7 @@ export async function photoExists(src: string): Promise<boolean> {
   try {
     const filename = src.split("/").pop()!;
     const path = getPhotoPath(filename);
+    const client = getClient();
     return await client.exists(path);
   } catch (error) {
     console.error("Error checking if photo exists:", error);
@@ -301,6 +300,7 @@ export async function testConnection(): Promise<{
 }> {
   try {
     // Try to list the root directory to check if authentication works
+    const client = getClient();
     await client.getDirectoryContents("/");
     return {
       success: true,
@@ -323,6 +323,7 @@ import { INextcloudPhoto } from "./nextcloud-types";
 export async function getPhotosWithMetadata(): Promise<INextcloudPhoto[]> {
   try {
     // Get all files in the photos directory
+    const client = getClient();
     const filesResponse = await client.getDirectoryContents(
       NEXTCLOUD_PHOTOS_PATH,
     );
