@@ -20,11 +20,14 @@ const baseUrl = NEXTCLOUD_URL.endsWith("/")
   ? NEXTCLOUD_URL.slice(0, -1)
   : NEXTCLOUD_URL;
 const webdavUrl = `${baseUrl}/remote.php/webdav`;
-const client = createClient(webdavUrl, {
-  username: NEXTCLOUD_USERNAME,
-  password: NEXTCLOUD_PASSWORD,
-  headers: getNextcloudHeaders(),
-});
+// Create a fresh WebDAV client per operation to avoid stale connections in serverless environments
+function getClient() {
+  return createClient(webdavUrl, {
+    username: NEXTCLOUD_USERNAME,
+    password: NEXTCLOUD_PASSWORD,
+    headers: getNextcloudHeaders(),
+  });
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -42,6 +45,7 @@ export async function GET(request: NextRequest) {
 
     // Step 1: List all photos in Nextcloud
     const cleanPath = NEXTCLOUD_PHOTOS_PATH.replace(/^\/+|\/+$/g, "");
+    const client = getClient();
     const directoryContents = await client.getDirectoryContents(cleanPath);
 
     // Handle both direct array and ResponseDataDetailed formats
