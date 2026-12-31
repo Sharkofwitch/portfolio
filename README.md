@@ -12,16 +12,16 @@ layout with light and dark modes.
 
 ## 01 · Features
 
-| | |
-| --- | --- |
-| **Gallery** | Photo gallery with filtering and lightbox viewing |
-| **Poems** | Poems alongside the photographs |
-| **Motion** | Responsive design with smooth, scroll-linked motion |
-| **Modes** | Light and dark mode |
-| **Admin** | Admin panel for managing photos (NextAuth.js) |
-| **Storage** | Photo storage via Nextcloud, served through an API route with multi-strategy path resolution (see [PORTFOLIO_IMAGE_SYSTEM.md](PORTFOLIO_IMAGE_SYSTEM.md)) |
-| **Social** | Social features such as likes and comments (see [SOCIAL_FEATURES.md](SOCIAL_FEATURES.md)) |
-| **SEO** | SEO metadata and optimised image loading |
+|             |                                                                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gallery** | Photo gallery with filtering and lightbox viewing                                                                                                         |
+| **Poems**   | Poems alongside the photographs                                                                                                                           |
+| **Motion**  | Responsive design with smooth, scroll-linked motion                                                                                                       |
+| **Modes**   | Light and dark mode                                                                                                                                       |
+| **Admin**   | Admin panel for managing photos (NextAuth.js)                                                                                                             |
+| **Storage** | Web-sized Immich previews served through a read-only proxy, with optional Nextcloud fallback (see [PORTFOLIO_IMAGE_SYSTEM.md](PORTFOLIO_IMAGE_SYSTEM.md)) |
+| **Social**  | Social features such as likes and comments (see [SOCIAL_FEATURES.md](SOCIAL_FEATURES.md))                                                                 |
+| **SEO**     | SEO metadata and optimised image loading                                                                                                                  |
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/header-tech-stack-v2-dark.svg"><img src="assets/readme/header-tech-stack-v2-light.svg" width="100%" alt="02 — Tech stack"></picture>
 
@@ -33,7 +33,7 @@ layout with light and dark modes.
 - [Tailwind CSS](https://tailwindcss.com/) and Framer Motion
 - PostgreSQL with [Prisma](https://www.prisma.io/)
 - NextAuth.js for admin authentication
-- Nextcloud for photo storage
+- Immich previews via a read-only photo proxy, with optional Nextcloud fallback
 - Deployed on [Vercel](https://vercel.com)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/header-getting-started-v2-dark.svg"><img src="assets/readme/header-getting-started-v2-light.svg" width="100%" alt="03 — Getting started"></picture>
