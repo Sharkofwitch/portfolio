@@ -85,9 +85,10 @@ function getImmichConfig(): ImmichConfig | null {
     return null;
   }
 
-  const accessClientId = process.env.IMMICH_PROXY_ACCESS_CLIENT_ID?.trim();
-  const accessClientSecret =
-    process.env.IMMICH_PROXY_ACCESS_CLIENT_SECRET?.trim();
+  // The photo proxy reuses the same Cloudflare Access service token as the
+  // Nextcloud fallback (shared CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET).
+  const accessClientId = process.env.CF_ACCESS_CLIENT_ID?.trim();
+  const accessClientSecret = process.env.CF_ACCESS_CLIENT_SECRET?.trim();
 
   if (
     (accessClientId && !accessClientSecret) ||
