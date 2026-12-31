@@ -12,18 +12,23 @@ This document outlines the steps needed to ensure a successful deployment of the
 
 Make sure to add these in the Vercel project settings under "Environment Variables":
 
-| Variable                | Description                           | Example                                                     |
-| ----------------------- | ------------------------------------- | ----------------------------------------------------------- |
-| `DATABASE_URL`          | Connection URL to the Prisma database | `prisma+postgres://accelerate.prisma-data.net/?api_key=...` |
-| `NEXTAUTH_URL`          | The URL of your deployed app          | `https://your-portfolio-domain.vercel.app`                  |
-| `NEXTAUTH_SECRET`       | Secret for NextAuth session           | `random-secret-string`                                      |
-| `NEXTCLOUD_URL`         | URL of your Nextcloud instance        | `https://cloud.szark.org`                                   |
-| `NEXTCLOUD_USERNAME`    | Username for Nextcloud                | `admin`                                                     |
-| `NEXTCLOUD_PASSWORD`    | Password for Nextcloud                | `password`                                                  |
-| `NEXTCLOUD_PHOTOS_PATH` | Path where photos are stored          | `/Photos/Portfolio`                                         |
-| `CF_ACCESS_CLIENT_ID`   | Cloudflare Access service token Client ID (required if Nextcloud is behind Access) | `xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.access` |
-| `CF_ACCESS_CLIENT_SECRET` | Cloudflare Access service token Client Secret | `cfast_...` |
-| `ADMIN_PASSWORD`        | Password for admin access             | `admin-password`                                            |
+| Variable                     | Description                                                                           | Example                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `DATABASE_URL`               | Connection URL to the Prisma database                                                 | `prisma+postgres://accelerate.prisma-data.net/?api_key=...` |
+| `NEXTAUTH_URL`               | The URL of your deployed app                                                          | `https://your-portfolio-domain.vercel.app`                  |
+| `NEXTAUTH_SECRET`            | Secret for NextAuth session                                                           | `random-secret-string`                                      |
+| `NEXTCLOUD_URL`              | URL of your Nextcloud instance                                                        | `https://cloud.szark.org`                                   |
+| `NEXTCLOUD_USERNAME`         | Username for Nextcloud                                                                | `admin`                                                     |
+| `NEXTCLOUD_PASSWORD`         | Password for Nextcloud                                                                | `password`                                                  |
+| `NEXTCLOUD_PHOTOS_PATH`      | Path where photos are stored                                                          | `/Photos/Portfolio`                                         |
+| `CF_ACCESS_CLIENT_ID`        | Shared Cloudflare Access service token Client ID (photo proxy and Nextcloud fallback) | `xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.access`                   |
+| `CF_ACCESS_CLIENT_SECRET`    | Shared Cloudflare Access service token Client Secret                                  | `cfast_...`                                                 |
+| `ADMIN_PASSWORD`             | Password for admin access                                                             | `admin-password`                                            |
+| `PHOTO_SOURCE`               | Photo backend; `immich` (default) or `nextcloud`                                      | `immich`                                                    |
+| `NEXTCLOUD_FALLBACK_ENABLED` | Set to `false` to disable the legacy Nextcloud fallback                               | `true`                                                      |
+| `IMMICH_PROXY_URL`           | HTTPS URL of the read-only photo proxy                                                | `https://your-photo-proxy.example.com`                      |
+| `IMMICH_API_KEY`             | Read-only Immich API key (album/asset read + preview)                                 | `your-immich-api-key`                                       |
+| `IMMICH_ALBUM_NAME`          | Immich album containing the website photos (defaults to `Portfolio Website`)          | `Portfolio Website`                                         |
 
 ## Deployment Steps
 
@@ -51,9 +56,12 @@ Make sure to add these in the Vercel project settings under "Environment Variabl
 
 If photos aren't loading in the gallery:
 
-1. **Check environment variables**: Ensure `NEXTCLOUD_URL`, `NEXTCLOUD_USERNAME`, `NEXTCLOUD_PASSWORD`, and `NEXTCLOUD_PHOTOS_PATH` are correctly set.
+1. **Check the active photo source**: With `PHOTO_SOURCE=immich` (default), ensure `IMMICH_PROXY_URL` and `IMMICH_API_KEY` are set (`IMMICH_ALBUM_NAME` defaults to `Portfolio Website`). If the proxy is protected by Cloudflare Access, set the shared service token in `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`; the same token is also used by the Nextcloud fallback.
 
-2. **Check Cloudflare Access**: If the Nextcloud hostname is protected by Cloudflare Access, create an Access service token with a `Service Auth` policy for the application and set `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` in Vercel. Requests without a valid service token are redirected to the Access login page instead of reaching Nextcloud.
+   - The site only requests Immich album/asset metadata and web-sized `preview`/`thumbnail` renditions through the proxy. Originals are never requested.
+   - Keep `IMMICH_API_KEY` restricted to `album.read`, `asset.read`, and `asset.view`.
+
+2. **Legacy Nextcloud fallback**: When Immich fails or a filename is not mapped, the route falls back to Nextcloud unless `NEXTCLOUD_FALLBACK_ENABLED=false`. To use Nextcloud as the primary source again, set `PHOTO_SOURCE=nextcloud` (and restart/redeploy). Ensure `NEXTCLOUD_URL`, `NEXTCLOUD_USERNAME`, `NEXTCLOUD_PASSWORD`, and `NEXTCLOUD_PHOTOS_PATH` are set. If the Nextcloud hostname is protected by Cloudflare Access, create an Access service token with a `Service Auth` policy for the application and set `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` in Vercel.
 
 3. **Verify Nextcloud connection**: Run the verification script locally with Vercel environment variables:
 
